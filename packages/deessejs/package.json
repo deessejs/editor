@@ -1,0 +1,24 @@
+{
+  "name": "@workspace/deessejs",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/runtime.ts"
+  },
+  "scripts": {
+    "lint": "oxlint src --deny-warnings",
+    "typecheck": "tsc --noEmit",
+    "build": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@deessejs/drizzle-adapter": "^2.0.0",
+    "@orpc/server": "^1.12.0",
+    "@workspace/database": "workspace:*",
+    "deesse": "1.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.10.1",
+    "oxlint": "^1.31.0",
+    "typescript": "^5.9.3"
+  }
+}
