@@ -1,0 +1,36 @@
+{
+  "name": "@workspace/database",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./client": "./src/client.ts",
+    "./schema/auth": "./src/schema/auth.ts",
+    "./schema/deesse": "./src/schema/deesse.ts"
+  },
+  "scripts": {
+    "schema:generate": "pnpm run deesse:schema && node ./scripts/ensure-deesse-schema-module.mjs && pnpm run auth:schema",
+    "deesse:schema": "tsx ./node_modules/@deessejs/drizzle-adapter/dist/cli.js --config ../deessejs/src/runtime.ts --auth-config-output ../deessejs/.deesse/tooling/auth.config.ts --auth-schema-placeholder-output ./src/schema/auth.ts --output ./src/schema/deesse.ts",
+    "auth:schema": "auth generate --config ../deessejs/.deesse/tooling/auth.config.ts --adapter drizzle --dialect postgresql --output ./src/schema/auth.ts --yes",
+    "db:generate": "drizzle-kit generate --config drizzle.config.ts",
+    "db:migrate": "drizzle-kit migrate --config drizzle.config.ts",
+    "lint": "oxlint src --deny-warnings",
+    "typecheck": "tsc --noEmit",
+    "build": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@deessejs/drizzle-adapter": "^2.0.0",
+    "dotenv": "^16.6.1",
+    "drizzle-orm": "^0.45.1",
+    "postgres": "^3.4.7"
+  },
+  "devDependencies": {
+    "@deessejs/drizzle-adapter": "^2.0.0",
+    "@types/node": "^24.10.1",
+    "auth": "1.7.25",
+    "deesse": "1.1.0",
+    "drizzle-kit": "^0.31.7",
+    "oxlint": "^1.31.0",
+    "tsx": "^4.20.6",
+    "typescript": "^5.9.3"
+  }
+}

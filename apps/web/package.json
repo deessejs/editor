@@ -1,0 +1,36 @@
+{
+  "name": "@workspace/web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "oxlint src --deny-warnings",
+    "typecheck": "tsc --noEmit",
+    "smoke": "node ./scripts/smoke.mjs"
+  },
+  "dependencies": {
+    "@orpc/server": "^1.17.0",
+    "@tanstack/react-form": "^1.33.6",
+    "@workspace/database": "workspace:*",
+    "@workspace/deessejs": "workspace:*",
+    "@workspace/ui": "workspace:*",
+    "deesse": "1.1.0",
+    "dotenv": "^16.6.1",
+    "lucide-react": "^0.468.0",
+    "next": "^16.0.7",
+    "next-themes": "^0.4.6",
+    "react": "^19.2.1",
+    "react-dom": "^19.2.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.1.17",
+    "@types/node": "^24.10.1",
+    "@types/react": "^19.2.7",
+    "@types/react-dom": "^19.2.3",
+    "tailwindcss": "^4.1.17",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3"
+  }
+}
