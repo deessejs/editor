@@ -8,7 +8,7 @@ export const deesse = createDeesse({
   auth: {
     baseURL: process.env.BETTER_AUTH_URL ?? "http://localhost:3000",
     secret: process.env.BETTER_AUTH_SECRET ?? "local-only-deessejs-starter-template-secret",
-    emailAndPassword: { enabled: true, disableSignUp: true },
+    emailAndPassword: { enabled: true, disableSignUp: false },
   },
   api: { router: os.router({ health: os.handler(() => ({ status: "ok" as const })) }) },
   plugins: [],
