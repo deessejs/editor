@@ -1,6 +1,12 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import { appendBoundedOutput, getRunConfig, runAfterAdmission, sandboxRunOptions, validateRun } from "./run-policy"
+import {
+  appendBoundedOutput,
+  getRunConfig,
+  runAfterAdmission,
+  sandboxRunOptions,
+  validateRun,
+} from "./run-policy"
 
 const enabledEnv = {
   VERCEL_ENV: "preview",
@@ -21,31 +27,49 @@ test("preview config fails closed outside preview or without global budgets", ()
 })
 
 test("accepts a benign JavaScript fixture and creates only after admission", async () => {
-  const input = validateRun({ entryPath: "main.js", entries: [{ path: "main.js", kind: "file", content: "console.log(6 * 7)" }] })
+  const input = validateRun({
+    entryPath: "main.js",
+    entries: [{ path: "main.js", kind: "file", content: "console.log(6 * 7)" }],
+  })
   assert.ok(input)
   let created = false
-  const result = await runAfterAdmission(async () => ({ accepted: true, decision: "reserved" }), async () => {
-    created = true
-    return { status: "completed", output: "42\n", exitCode: 0 }
-  })
+  const result = await runAfterAdmission(
+    async () => ({ accepted: true, decision: "reserved" }),
+    async () => {
+      created = true
+      return { status: "completed", output: "42\n", exitCode: 0 }
+    },
+  )
   assert.equal(created, true)
-  assert.deepEqual(result, { accepted: true, decision: "reserved", result: { status: "completed", output: "42\n", exitCode: 0 } })
+  assert.deepEqual(result, {
+    accepted: true,
+    decision: "reserved",
+    result: { status: "completed", output: "42\n", exitCode: 0 },
+  })
 })
 
 test("a denied admission never invokes the sandbox factory", async () => {
   let created = false
-  const result = await runAfterAdmission(async () => ({ accepted: false, decision: "denied" }), async () => {
-    created = true
-    return { status: "completed" }
-  })
+  const result = await runAfterAdmission(
+    async () => ({ accepted: false, decision: "denied" }),
+    async () => {
+      created = true
+      return { status: "completed" }
+    },
+  )
   assert.equal(created, false)
   assert.deepEqual(result, { accepted: false, decision: "denied" })
 })
 
 test("the mock runner reports timeout without changing the execution boundary", async () => {
-  const result = await runAfterAdmission(async () => ({ accepted: true, decision: "reserved" }), async () => ({
-    status: "timed_out", output: "partial output", exitCode: null,
-  }))
+  const result = await runAfterAdmission(
+    async () => ({ accepted: true, decision: "reserved" }),
+    async () => ({
+      status: "timed_out",
+      output: "partial output",
+      exitCode: null,
+    }),
+  )
   assert.equal(result.accepted, true)
   assert.equal(result.result?.status, "timed_out")
 })
@@ -67,6 +91,18 @@ test("sandbox defaults are ephemeral, deny network, expose no ports, and bound r
 })
 
 test("Run rejects non-JS/TS files and unsafe paths", () => {
-  assert.equal(validateRun({ entryPath: "main.py", entries: [{ path: "main.py", kind: "file", content: "print(1)" }] }), null)
-  assert.equal(validateRun({ entryPath: "../main.js", entries: [{ path: "../main.js", kind: "file", content: "console.log(1)" }] }), null)
+  assert.equal(
+    validateRun({
+      entryPath: "main.py",
+      entries: [{ path: "main.py", kind: "file", content: "print(1)" }],
+    }),
+    null,
+  )
+  assert.equal(
+    validateRun({
+      entryPath: "../main.js",
+      entries: [{ path: "../main.js", kind: "file", content: "console.log(1)" }],
+    }),
+    null,
+  )
 })
