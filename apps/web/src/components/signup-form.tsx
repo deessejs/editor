@@ -26,7 +26,7 @@ export function SignUpForm() {
           setSubmitError("We couldn't create your account. Check your details or try signing in.")
           return
         }
-        router.replace("/home")
+        router.replace("/")
         router.refresh()
       } catch {
         setSubmitError("We couldn't create your account. Check your details or try signing in.")

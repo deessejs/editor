@@ -13,6 +13,7 @@
   "dependencies": {
     "@orpc/server": "^1.17.0",
     "@tanstack/react-form": "^1.33.6",
+    "@vercel/sandbox": "5.2.0",
     "@workspace/database": "workspace:*",
     "@workspace/deessejs": "workspace:*",
     "@workspace/ui": "workspace:*",
