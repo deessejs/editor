@@ -31,6 +31,9 @@ type ReserveResult =
 type RunExecution =
   | { accepted: false; decision: ReserveResult }
   | { accepted: true; decision: ReserveResult; result: RunResult }
+function queryRows<T>(result: unknown): T[] {
+  return result as T[]
+}
 
 function config() {
   return getRunConfig(process.env)
@@ -97,7 +100,12 @@ async function reserveRun(
     const stale = await tx.execute(
       sql`select id, actor_key as "actorKey", network_key as "networkKey", run_date as "runDate" from code_run_reservations where status = 'running' and created_at < now() - interval '2 minutes' for update`,
     )
-    for (const run of stale.rows) {
+    for (const run of queryRows<{
+      id: string
+      actorKey: string
+      networkKey: string | null
+      runDate: string
+    }>(stale)) {
       const staleKeys = [
         `actor:${run.actorKey}`,
         "global",
@@ -118,14 +126,15 @@ async function reserveRun(
     const previous = await tx.execute(
       sql`select request_hash as "requestHash", status from code_run_reservations where actor_key = ${actor.actorKey} and idempotency_key = ${key} limit 1`,
     )
-    if (previous.rows[0]) {
-      if (previous.rows[0].requestHash !== requestHash)
+    const previousRow = queryRows<{ requestHash: string; status: string }>(previous)[0]
+    if (previousRow) {
+      if (previousRow.requestHash !== requestHash)
         return {
           kind: "denied",
           code: "IDEMPOTENCY_KEY_REUSED",
           message: "This Run key was already used for a different draft.",
         }
-      if (previous.rows[0].status === "running")
+      if (previousRow.status === "running")
         return {
           kind: "denied",
           code: "RUN_ALREADY_ACTIVE",
@@ -136,7 +145,7 @@ async function reserveRun(
     const activeRun = await tx.execute(
       sql`select id from code_run_reservations where actor_key = ${actor.actorKey} and status = 'running' limit 1`,
     )
-    if (activeRun.rows.length)
+    if (queryRows<unknown>(activeRun).length)
       return {
         kind: "denied",
         code: "RUN_CONCURRENCY_LIMIT",
@@ -156,7 +165,11 @@ async function reserveRun(
         sql`,`,
       )}) and bucket_date = ${day}::date for update`,
     )
-    const byKey = new Map(buckets.rows.map((row) => [row.bucketKey, row] as const))
+    const byKey = new Map(
+      queryRows<{ bucketKey: string; accepted: number; active: number; budgetCents: number }>(
+        buckets,
+      ).map((row) => [row.bucketKey, row] as const),
+    )
     const userBucket = byKey.get(actorBucket)
     const globalBucket = byKey.get("global")
     const ipBucket = networkBucket ? byKey.get(networkBucket) : undefined
@@ -230,7 +243,11 @@ async function executeSnapshot(
   let output = ""
   let limited = false
   try {
-    sandbox = await Sandbox.create({ ...sandboxRunOptions, image, timeout: SESSION_TIMEOUT_MS })
+    sandbox = await Sandbox.create({
+      ...sandboxRunOptions,
+      image,
+      timeout: SESSION_TIMEOUT_MS,
+    } as Parameters<typeof Sandbox.create>[0])
     const session = sandbox.currentSession()
     if (sandbox.persistent !== false || session.networkPolicy !== "deny-all" || sandbox.vcpus !== 1)
       throw new Error("Sandbox settings did not match the preview policy.")

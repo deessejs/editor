@@ -8,6 +8,9 @@ import { deesse } from "@workspace/deessejs"
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
 type Entry = { path: string; kind: "file" | "directory"; content?: string }
+function queryRows<T>(result: unknown): T[] {
+  return result as T[]
+}
 const MAX_FILES = 50
 const MAX_FILE_CHARS = 100_000
 const MAX_PROJECT_CHARS = 500_000
@@ -76,7 +79,7 @@ export async function GET() {
   const result = await database.execute(
     sql`select id, name, revision, updated_at as "updatedAt" from code_projects where owner_user_id = ${owner} order by updated_at desc, id asc`,
   )
-  return NextResponse.json({ projects: result.rows })
+  return NextResponse.json({ projects: queryRows<Record<string, unknown>>(result) })
 }
 
 export async function POST(request: Request) {
@@ -108,17 +111,18 @@ export async function POST(request: Request) {
       const prior = await tx.execute(
         sql`select id, name, revision, entries, updated_at as "updatedAt", create_hash as "createHash" from code_projects where owner_user_id = ${owner} and create_key = ${key} limit 1`,
       )
-      if (prior.rows[0])
-        return prior.rows[0].createHash === digest ? prior.rows[0] : "IDEMPOTENCY_KEY_REUSED"
+      const priorRow = queryRows<{ createHash: string } & Record<string, unknown>>(prior)[0]
+      if (priorRow) return priorRow.createHash === digest ? priorRow : "IDEMPOTENCY_KEY_REUSED"
       const count = await tx.execute(
         sql`select count(*)::int as count from code_projects where owner_user_id = ${owner}`,
       )
-      if (Number(count.rows[0]?.count ?? 0) >= 3) return "PROJECT_LIMIT_REACHED"
+      if (Number(queryRows<{ count: number }>(count)[0]?.count ?? 0) >= 3)
+        return "PROJECT_LIMIT_REACHED"
       const id = randomUUID()
       const result = await tx.execute(
         sql`insert into code_projects (id, owner_user_id, name, entries, create_key, create_hash) values (${id}, ${owner}, ${normalized.name}, ${JSON.stringify(normalized.entries)}::jsonb, ${key}, ${digest}) returning id, name, revision, entries, updated_at as "updatedAt"`,
       )
-      return result.rows[0]
+      return queryRows<Record<string, unknown>>(result)[0]
     })
     if (saved === "PROJECT_LIMIT_REACHED")
       return failure(

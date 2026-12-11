@@ -14,11 +14,11 @@ export type RunConfig = {
 }
 export const sandboxRunOptions = {
   persistent: false,
-  networkPolicy: "deny-all",
+  networkPolicy: "deny-all" as const,
   timeout: 12_000,
   resources: { vcpus: 1 },
   ports: [] as number[],
-}
+} as const
 
 export function getRunConfig(env: Record<string, string | undefined>): RunConfig | null {
   const positive = (value: string | undefined) =>
@@ -42,6 +42,7 @@ export function getRunConfig(env: Record<string, string | undefined>): RunConfig
     maxCostCents > globalBudgetCents ||
     !identitySecret ||
     identitySecret.length < 32 ||
+    !sandboxImage ||
     !pinnedNode24Image
   )
     return null

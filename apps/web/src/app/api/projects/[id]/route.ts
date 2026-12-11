@@ -7,6 +7,9 @@ import { deesse } from "@workspace/deessejs"
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
 type Entry = { path: string; kind: "file" | "directory"; content?: string }
+function queryRows<T>(result: unknown): T[] {
+  return result as T[]
+}
 const fail = (status: number, code: string, message: string) =>
   NextResponse.json({ code, message }, { status })
 async function actor() {
@@ -64,8 +67,9 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   const result = await database.execute(
     sql`select id, name, revision, entries, updated_at as "updatedAt" from code_projects where id = ${id}::uuid and owner_user_id = ${owner} limit 1`,
   )
-  if (!result.rows[0]) return fail(404, "PROJECT_NOT_FOUND", "This project is unavailable.")
-  const { entries, ...project } = result.rows[0] as Record<string, unknown>
+  const projectRow = queryRows<Record<string, unknown>>(result)[0]
+  if (!projectRow) return fail(404, "PROJECT_NOT_FOUND", "This project is unavailable.")
+  const { entries, ...project } = projectRow
   return NextResponse.json({ project, entries })
 }
 
@@ -93,19 +97,22 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
       "PROJECT_LIMIT_EXCEEDED",
       "Check project paths and keep projects under 50 files, 100,000 characters per file, and 500,000 characters total.",
     )
+  const name = body.name.trim()
+  const expectedRevision = body.expectedRevision as number
   try {
     const result = await database.transaction(async (tx) => {
       await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${id}))`)
       const current = await tx.execute(
         sql`select revision from code_projects where id = ${id}::uuid and owner_user_id = ${owner} limit 1`,
       )
-      if (!current.rows[0]) return { type: "missing" as const }
-      if (Number(current.rows[0].revision) !== body.expectedRevision)
-        return { type: "conflict" as const, revision: current.rows[0].revision }
+      const currentRow = queryRows<{ revision: number }>(current)[0]
+      if (!currentRow) return { type: "missing" as const }
+      if (Number(currentRow.revision) !== expectedRevision)
+        return { type: "conflict" as const, revision: currentRow.revision }
       const updated = await tx.execute(
-        sql`update code_projects set name = ${body.name.trim()}, entries = ${JSON.stringify(body.entries)}::jsonb, revision = revision + 1, updated_at = now() where id = ${id}::uuid and owner_user_id = ${owner} returning id, name, revision, updated_at as "updatedAt"`,
+        sql`update code_projects set name = ${name}, entries = ${JSON.stringify(body.entries)}::jsonb, revision = revision + 1, updated_at = now() where id = ${id}::uuid and owner_user_id = ${owner} returning id, name, revision, updated_at as "updatedAt"`,
       )
-      return { type: "saved" as const, project: updated.rows[0] }
+      return { type: "saved" as const, project: queryRows<Record<string, unknown>>(updated)[0] }
     })
     if (result.type === "missing")
       return fail(404, "PROJECT_NOT_FOUND", "This project is unavailable.")
@@ -137,6 +144,7 @@ export async function DELETE(_request: Request, { params }: { params: Promise<{ 
   const result = await database.execute(
     sql`delete from code_projects where id = ${id}::uuid and owner_user_id = ${owner} returning id`,
   )
-  if (!result.rows.length) return fail(404, "PROJECT_NOT_FOUND", "This project is unavailable.")
+  if (!queryRows<unknown>(result).length)
+    return fail(404, "PROJECT_NOT_FOUND", "This project is unavailable.")
   return NextResponse.json({ deleted: true })
 }
