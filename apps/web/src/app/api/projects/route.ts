@@ -11,12 +11,13 @@ type Entry = { path: string; kind: "file" | "directory"; content?: string }
 const MAX_FILES = 50
 const MAX_FILE_CHARS = 100_000
 const MAX_PROJECT_CHARS = 500_000
+const characterCount = (value: string) => Array.from(value).length
 
 function normalize(name: unknown, rawEntries: unknown) {
   if (typeof name !== "string" || !name.trim() || name.trim().length > 80 || !Array.isArray(rawEntries)) return null
   if (rawEntries.length > 200) return null
   const entries: Entry[] = []
-  const seen = new Set<string>()
+  const seen = new Map<string, "file" | "directory">()
   let files = 0
   let chars = 0
   for (const raw of rawEntries) {
@@ -24,13 +25,17 @@ function normalize(name: unknown, rawEntries: unknown) {
     const item = raw as Record<string, unknown>
     if (typeof item.path !== "string" || item.path.length > 500 || item.path.startsWith("/") || item.path.includes("\\") || item.path.split("/").some((part) => !part || part === "." || part === "..")) return null
     if (seen.has(item.path) || (item.kind !== "file" && item.kind !== "directory")) return null
-    seen.add(item.path)
+    const parts = item.path.split("/")
+    if (parts.slice(1).some((_part, index) => seen.get(parts.slice(0, index + 1).join("/")) === "file")) return null
+    if (item.kind === "file" && [...seen.keys()].some((path) => path.startsWith(`${item.path}/`))) return null
+    seen.set(item.path, item.kind)
     if (item.kind === "directory") entries.push({ path: item.path, kind: "directory" })
     else {
       if (typeof item.content !== "string") return null
       files++
-      chars += item.content.length
-      if (item.content.length > MAX_FILE_CHARS || files > MAX_FILES || chars > MAX_PROJECT_CHARS) return null
+      const length = characterCount(item.content)
+      chars += length
+      if (length > MAX_FILE_CHARS || files > MAX_FILES || chars > MAX_PROJECT_CHARS) return null
       entries.push({ path: item.path, kind: "file", content: item.content })
     }
   }

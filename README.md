@@ -2,6 +2,12 @@
 
 A minimal DeesseJS application built as a pnpm and Turborepo monorepo. The starter includes the framework runtime, PostgreSQL and Better Auth baseline, a small Next.js app, TanStack Form for client-side forms, and a shared shadcn/ui package. It intentionally registers no feature plugins.
 
+## Protected preview Run
+
+Run is disabled unless the app is running as a Vercel Preview deployment behind the repository's existing deployment protection. Enable it only in that isolated preview after the project migration is applied to its preview database and Vercel Sandbox OIDC access is available to the Node.js Function. Required settings are `RUN_PREVIEW_ENABLED=true`, `RUN_PREVIEW_PROTECTED=true` (asserts that edge protection was verified), a random `RUN_IDENTITY_SECRET` of at least 32 characters, a Node 24 Vercel image pinned by digest in `RUN_SANDBOX_IMAGE`, `RUN_GLOBAL_DAILY_LIMIT`, `RUN_GLOBAL_BUDGET_CENTS`, and `RUN_MAX_COST_CENTS`. Missing configuration, admission tables, or trusted anonymous IP identity leaves Run disabled or rejects before sandbox creation.
+
+The initial server limits are 5 anonymous Runs per signed browser identity per day, 25 per trusted IP/day as the secondary anonymous abuse limit, 20 Runs per signed-in account/day, one active Run per actor, and configured global daily and reserved-cent ceilings. Guest files are not installed as packages. The preview adapter uses Node 24, a 12-second sandbox session limit, 8-second command timeout, 1 vCPU (2 GB), 16 KiB combined output, deny-all network, no exposed ports, no persistent filesystem, and stop/delete cleanup. Do not copy these settings to production.
+
 ## Workspace
 
 - `apps/web` — Next.js frontend and the Deesse API catch-all route.
