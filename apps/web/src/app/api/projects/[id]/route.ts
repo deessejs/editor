@@ -59,7 +59,7 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
 export async function DELETE(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   const owner = await actor(); if (!owner) return fail(401, "UNAUTHENTICATED", "Sign in to delete projects.")
   const { id } = await params
-  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{12}$/i.test(id)) return fail(404, "PROJECT_NOT_FOUND", "This project is unavailable.")
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) return fail(404, "PROJECT_NOT_FOUND", "This project is unavailable.")
   const result = await database.execute(sql`delete from code_projects where id = ${id}::uuid and owner_user_id = ${owner} returning id`)
   if (!result.rows.length) return fail(404, "PROJECT_NOT_FOUND", "This project is unavailable.")
   return NextResponse.json({ deleted: true })
