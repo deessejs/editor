@@ -22,7 +22,7 @@ export function LoginForm() {
           setSubmitError("Sign in failed. Check your email and password.")
           return
         }
-        router.replace("/home")
+        router.replace("/")
         router.refresh()
       } catch {
         setSubmitError("Sign in failed. Check your email and password.")
