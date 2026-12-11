@@ -39,24 +39,26 @@ export function EditorWorkspace({ authenticated }: { authenticated: boolean }) {
   const [runEnabled, setRunEnabled] = useState(false)
 
   useEffect(() => {
-    try {
-      const saved = localStorage.getItem(draftKey)
-      if (saved) {
-        const draft = JSON.parse(saved) as { entries?: Entry[]; activePath?: string; name?: string }
-        if (Array.isArray(draft.entries)) setEntries(draft.entries)
-        if (draft.activePath) setActivePath(draft.activePath)
-        if (typeof draft.name === "string" && draft.name.trim()) setProjectName(draft.name)
-      }
-    } catch { setNotice("The local draft could not be restored. Your starter files are still available.") }
-    finally { setHydrated(true) }
+    const timer = window.setTimeout(() => {
+      try {
+        const saved = localStorage.getItem(draftKey)
+        if (saved) {
+          const draft = JSON.parse(saved) as { entries?: Entry[]; activePath?: string; name?: string }
+          if (Array.isArray(draft.entries)) setEntries(draft.entries)
+          if (draft.activePath) setActivePath(draft.activePath)
+          if (typeof draft.name === "string" && draft.name.trim()) setProjectName(draft.name)
+        }
+      } catch { setNotice("The local draft could not be restored. Your starter files are still available.") }
+      finally { setHydrated(true) }
+    }, 0)
+    return () => window.clearTimeout(timer)
   }, [])
 
   useEffect(() => {
-    if (!authenticated) return
+    if (!authenticated || !hydrated) return
     const id = localStorage.getItem("deesse-editor-open-project")
     if (!id) return
     localStorage.removeItem("deesse-editor-open-project")
-    setBusy(true)
     fetch(`/api/projects/${id}`).then(async (response) => {
       const data = await response.json() as { project: Project; entries: Entry[] }
       if (!response.ok) throw new Error("Project could not be opened.")
@@ -65,7 +67,7 @@ export function EditorWorkspace({ authenticated }: { authenticated: boolean }) {
       setNotice(`Saved revision ${data.project.revision}`)
     }).catch((reason) => setError(reason instanceof Error ? reason.message : "Project could not be opened."))
       .finally(() => setBusy(false))
-  }, [authenticated])
+  }, [authenticated, hydrated])
 
   useEffect(() => {
     if (hydrated && !project) localStorage.setItem(draftKey, JSON.stringify({ entries, activePath, name: projectName }))
